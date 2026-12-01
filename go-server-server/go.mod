@@ -6,7 +6,7 @@ require (
 	github.com/comail/colog v0.0.0-20160416085026-fba8e7b1f46c
 	github.com/gorilla/mux v1.8.1
 	github.com/redis/go-redis/v9 v9.23.0
-	github.com/satori/go.uuid v1.2.1-0.20180404165556-75cca531ea76
+	github.com/satori/go.uuid v1.2.1-0.20181028125025-b2ce2384e17b
 	github.com/vharitonsky/iniflags v0.0.0-20180513140207-a33cd0b5f3de
 	swsscommon v0.0.0
 )
