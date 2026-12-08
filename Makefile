@@ -22,8 +22,9 @@ install: build
 
 build: $(GOPATH)/bin/go-server-server $(GOPATH)/bin/go-server-server.test
 
+# Race detection is deliberately disabled for release builds since it has a significant CPU and memory overhead.
 $(GOPATH)/bin/go-server-server: libcswsscommon $(GOPATH)/src/go-server-server/main.go
-	cd $(GOPATH)/src/go-server-server && $(GO) get -v && $(GO) build $(RACE_OPTION) -v -o $(GOPATH)/bin/go-server-server
+	cd $(GOPATH)/src/go-server-server && $(GO) get -v && $(GO) build -v -o $(GOPATH)/bin/go-server-server
 
 $(GOPATH)/bin/go-server-server.test: libcswsscommon $(GOPATH)/src/go-server-server/main.go
 	cd $(GOPATH)/src/go-server-server && $(GO) get -v && $(GO) test $(RACE_OPTION) -c -covermode=atomic -coverpkg "go-server-server/go" -v -o $(GOPATH)/bin/go-server-server.test
