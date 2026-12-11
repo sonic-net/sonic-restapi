@@ -1,6 +1,7 @@
 """SONiC REST API server library."""
 
 load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+load("@rules_python//python:py_test.bzl", "py_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -28,9 +29,26 @@ go_library(
 )
 
 go_test(
-    name = "go_test",
+    name = "go_test_bin",
     srcs = [
         "bazel_unit_test.go",
     ],
     embed = [":go"],
+    tags = ["manual"],
+)
+
+# libswsscommon.so.0 links libzmq.so.5 via DT_RUNPATH, which ELF loaders do not
+# propagate to libzmq's indirect Debian dependencies (libsodium, libpgm,
+# libnorm, libgssapi_krb5). Run go_test_bin with LD_LIBRARY_PATH populated from
+# Bazel's staged _solib_k8/apt/runtime runfiles so the test is hermetic on
+# clean Trixie runners without host-installed libsodium/libzmq packages.
+py_test(
+    name = "go_test",
+    srcs = ["run_go_test.py"],
+    args = [
+        "$(rootpath :go_test_bin)",
+        "-test.v",
+    ],
+    data = [":go_test_bin"],
+    main = "run_go_test.py",
 )
