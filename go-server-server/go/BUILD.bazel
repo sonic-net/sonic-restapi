@@ -1,0 +1,36 @@
+"""SONiC REST API server library."""
+
+load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
+
+package(default_visibility = ["//visibility:public"])
+
+go_library(
+    name = "go",
+    srcs = [
+        "auth.go",
+        "default.go",
+        "flags.go",
+        "logger.go",
+        "models.go",
+        "netstatus.go",
+        "persistent.go",
+        "routers.go",
+        "util.go",
+    ],
+    importpath = "go-server-server/go",
+    deps = [
+        "//swsscommon",
+        "@com_github_comail_colog//:colog",
+        "@com_github_gorilla_mux//:mux",
+        "@com_github_redis_go_redis_v9//:go-redis",
+        "@com_github_satori_go_uuid//:go_uuid",
+    ],
+)
+
+go_test(
+    name = "go_test",
+    srcs = [
+        "bazel_unit_test.go",
+    ],
+    embed = [":go"],
+)
