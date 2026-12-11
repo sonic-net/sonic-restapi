@@ -1,0 +1,32 @@
+"""C API shim wrapping sonic-swss-common C++ classes for Go cgo bindings."""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "libcswsscommon",
+    srcs = [
+        "src/dbconnector.cpp",
+        "src/producerstatetable.cpp",
+        "src/producertable.cpp",
+        "src/table.cpp",
+    ],
+    hdrs = [
+        "include/capi/dbconnector.h",
+        "include/capi/producerstatetable.h",
+        "include/capi/producertable.h",
+        "include/capi/table.h",
+    ],
+    copts = [
+        "-std=c++11",
+        "-fPIC",
+    ],
+    includes = ["include"],
+    linkopts = [
+        "-Wl,--allow-shlib-undefined",
+    ],
+    deps = [
+        "@sonic_swss_common//goext:swsscommon_cgo_wrapper",
+    ],
+)
