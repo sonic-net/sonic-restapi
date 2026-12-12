@@ -11,6 +11,13 @@ pr:
     include:
     - "*"
 
+variables:
+  - name: BUILD_BRANCH
+    ${{ if eq(variables['Build.Reason'], 'PullRequest') }}:
+      value: $(System.PullRequest.TargetBranch)
+    ${{ else }}:
+      value: $(Build.SourceBranchName)
+
 jobs:
 - job: Build
   pool:
@@ -37,6 +44,20 @@ jobs:
         df -h /
       displayName: 'Free disk space'
 
+    - task: DownloadPipelineArtifact@2
+      inputs:
+        source: specific
+        project: build
+        pipeline: '9'
+        runVersion: latestFromBranch
+        runBranch: refs/heads/$(BUILD_BRANCH)
+        artifact: sonic-swss-common-trixie
+        patterns: |
+          libswsscommon_*.deb
+          libswsscommon-dev_*.deb
+        targetPath: $(Pipeline.Workspace)/swss-common
+      displayName: 'Download swss-common Trixie packages'
+
     - script: |
         set -ex
         # Only master and release branches have a sonic-slave container
@@ -52,6 +73,8 @@ jobs:
         cp debs/*.deb $(Build.ArtifactStagingDirectory)/debs
         cp debian/sonic-rest-api/usr/sbin/go-server-server $(Build.ArtifactStagingDirectory)
       displayName: 'Build image'
+      env:
+        SWSSCOMMON_DEBS_DIR: $(Pipeline.Workspace)/swss-common
 
     - script: |
         set -ex
@@ -66,6 +89,9 @@ jobs:
         cd ..
         docker cp rest-api:/coverage.cov ./
         docker run -d --rm=true --name rest-api_build -v /tmp/target:/src -v $(pwd):/src/rest -w /src/rest rest-api-build-image tail -f /dev/null
+        docker exec -e SWSS_AUTH_TEST_CONTAINER=1 rest-api_build make test-redis
+        # Both profiles use atomic mode; Go's coverage parser combines duplicate blocks.
+        tail -n +2 redis-coverage.cov >> coverage.cov
         mkdir htmlcov
         docker exec rest-api_build sh /src/rest/cover.sh
       displayName: Test
