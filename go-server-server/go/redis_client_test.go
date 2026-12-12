@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+	"swsscommon"
 )
 
 const authRoot = "/run/redis-auth"
@@ -49,7 +50,7 @@ func fixture(t *testing.T) (string, func()) {
 		t.Fatal(err)
 	}
 	policy := []map[string]interface{}{{"username": "sonic-trusted-writer", "unix_socket": socket,
-		"tcp_host": "127.0.0.1", "tcp_port": 0}}
+		"tcp_host": "127.0.0.1", "tcp_port": 0, "server_uid": os.Geteuid()}}
 	data, _ := json.Marshal(policy)
 	if err := os.WriteFile(authRoot+"/local.json", data, 0644); err != nil {
 		t.Fatal(err)
@@ -123,6 +124,46 @@ func TestRedisClientWriterPoolPipelineAndReconnect(t *testing.T) {
 	}
 }
 
+// DBConnect uses fixed SONiC paths, so exercise it only in the isolated fixture container.
+func TestRedisClientDBConnect(t *testing.T) {
+	socket, _ := fixture(t)
+	// Use the SDK's database_config.json and its default local socket.
+	if _, err := os.Lstat(REDIS_SOCK); !os.IsNotExist(err) {
+		t.Fatal("refuse to replace an existing Redis socket")
+	}
+	if err := os.Symlink(socket, REDIS_SOCK); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Remove(REDIS_SOCK) })
+	policy, err := os.ReadFile(authRoot + "/local.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(authRoot+"/local.json", []byte(strings.ReplaceAll(string(policy), socket, REDIS_SOCK)), 0644); err != nil {
+		t.Fatal(err)
+	}
+	DBConnect()
+	t.Cleanup(func() {
+		redisDB.Close()
+		swssDB.Delete()
+		swss_conf_DB.Delete()
+		swss_ctr_DB.Delete()
+	})
+	table := swsscommon.NewTable(swss_conf_DB, "REDIS_REST_TEST")
+	defer table.Delete()
+	table.Set("key", map[string]string{"value": "stored"}, "SET", "")
+	ctx := context.Background()
+	pipeline := redisDB.TxPipeline()
+	pipeline.Select(ctx, CONFIG_DB)
+	value := pipeline.HGet(ctx, "REDIS_REST_TEST|key", "value")
+	if _, err := pipeline.Exec(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if value.Val() != "stored" {
+		t.Fatal("native writer did not store the value")
+	}
+}
+
 func TestRedisClientMissingSecretStops(t *testing.T) {
 	socket, _ := fixture(t)
 	if err := os.Remove(authRoot + "/local-system/writer.secret"); err != nil {
@@ -130,8 +171,8 @@ func TestRedisClientMissingSecretStops(t *testing.T) {
 	}
 	client := newRedisClient(&redis.Options{Network: "unix", Addr: socket, MaxRetries: -1})
 	defer client.Close()
-	if err := client.Ping(context.Background()).Err(); err == nil {
-		t.Fatal("missing writer state was ignored")
+	if err := client.Ping(context.Background()).Err(); err == nil || !strings.Contains(err.Error(), "Cannot open Redis writer credential") {
+		t.Fatalf("expected missing writer credential error, got %v", err)
 	}
 }
 

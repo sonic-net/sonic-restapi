@@ -49,8 +49,8 @@ jobs:
         source: specific
         project: build
         pipeline: '9'
-        runVersion: specific
-        runId: '1288226'
+        runVersion: latestFromBranch
+        runBranch: refs/heads/$(BUILD_BRANCH)
         artifact: sonic-swss-common-trixie
         patterns: |
           libswsscommon_*.deb
@@ -89,6 +89,9 @@ jobs:
         cd ..
         docker cp rest-api:/coverage.cov ./
         docker run -d --rm=true --name rest-api_build -v /tmp/target:/src -v $(pwd):/src/rest -w /src/rest rest-api-build-image tail -f /dev/null
+        docker exec -e SWSS_AUTH_TEST_CONTAINER=1 rest-api_build make test-redis
+        # Both profiles use atomic mode; Go's coverage parser combines duplicate blocks.
+        tail -n +2 redis-coverage.cov >> coverage.cov
         mkdir htmlcov
         docker exec rest-api_build sh /src/rest/cover.sh
       displayName: Test

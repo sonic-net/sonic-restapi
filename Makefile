@@ -1,4 +1,4 @@
-.PHONY: all install build libcswsscommon clean FORCE
+.PHONY: all install build test-redis libcswsscommon clean FORCE
 
 GO := /usr/local/go/bin/go
 export GOROOT=/usr/local/go
@@ -26,6 +26,10 @@ $(GOPATH)/bin/go-server-server: libcswsscommon $(REDISCONN_GO)
 
 $(GOPATH)/bin/go-server-server.test: libcswsscommon $(REDISCONN_GO)
 	cd $(GOPATH)/src/go-server-server && $(GO) get -v && $(GO) test $(RACE_OPTION) -c -covermode=atomic -coverpkg "go-server-server/go" -v -o $(GOPATH)/bin/go-server-server.test
+
+# Existing vet findings in go/default.go and go/util.go are outside these Redis tests.
+test-redis: libcswsscommon $(REDISCONN_GO)
+	cd $(GOPATH)/src/go-server-server && $(GO) test $(RACE_OPTION) -vet=off -count=1 -covermode=atomic -coverpkg "go-server-server/go" -coverprofile=$(CURDIR)/redis-coverage.cov -run '^TestRedisClient' -v ./go
 
 $(GOPATH)/src/go-server-server/main.go:
 	mkdir -p               $(GOPATH)/src

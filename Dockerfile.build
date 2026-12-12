@@ -27,6 +27,7 @@ RUN apt-get update \
       make \
       sudo \
       pkg-config \
+      redis-server \
       eatmydata
 
 COPY debs /debs
