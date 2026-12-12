@@ -90,8 +90,9 @@ jobs:
         docker cp rest-api:/coverage.cov ./
         docker run -d --rm=true --name rest-api_build -v /tmp/target:/src -v $(pwd):/src/rest -w /src/rest rest-api-build-image tail -f /dev/null
         docker exec -e SWSS_AUTH_TEST_CONTAINER=1 rest-api_build make test-redis
-        # Both profiles use atomic mode; Go's coverage parser combines duplicate blocks.
-        tail -n +2 redis-coverage.cov >> coverage.cov
+        # Coalesce identical blocks before the converter reads the atomic profile.
+        awk 'FNR > 1 {hits[$1 " " $2] += $3} END {print "mode: atomic"; for (block in hits) print block, hits[block]}' coverage.cov redis-coverage.cov > merged-coverage.cov
+        mv merged-coverage.cov coverage.cov
         mkdir htmlcov
         docker exec rest-api_build sh /src/rest/cover.sh
       displayName: Test
