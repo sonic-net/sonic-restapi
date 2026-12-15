@@ -90,6 +90,21 @@ func fixture(t *testing.T) (string, func()) {
 	return "", stop
 }
 
+func TestRedisClientDialTimeout(t *testing.T) {
+	socket, _ := fixture(t)
+	for _, timeout := range []time.Duration{0, time.Second, -1} {
+		t.Run(timeout.String(), func(t *testing.T) {
+			client := newRedisClient(&redis.Options{Network: "unix", Addr: socket, DialTimeout: timeout})
+			defer client.Close()
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			defer cancel()
+			if err := client.Set(ctx, "timeout:key", "value", 0).Err(); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 func TestRedisClientWriterPoolPipelineAndReconnect(t *testing.T) {
 	ctx := context.Background()
 	socket, _ := fixture(t)
