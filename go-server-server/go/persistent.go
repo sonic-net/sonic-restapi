@@ -212,7 +212,7 @@ func DBConnect() {
         }
         swssDB = connect("APPL_DB")
         swss_conf_DB = connect("CONFIG_DB")
-        swss_ctr_DB = connect("COUNTERS_DB")
+        swss_ctr_DB = swsscommon.NewDBConnector2(COUNTER_DB, REDIS_SOCK, SWSS_TIMEOUT)
     }
     app_db_ops = db_ops{separator: ":", swss_db: swssDB, db_num: APPL_DB}
     conf_db_ops = db_ops{separator: "|", swss_db: swss_conf_DB, db_num: CONFIG_DB}

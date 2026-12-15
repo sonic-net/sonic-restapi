@@ -26,7 +26,7 @@ This is a configuration agent which exposes HTTPS endpoints to perform dynamic n
 #### Run Rest-API container on a switch
   1. scp/copy over the generated archive(`rest-api-image.gz`) to your switch
   2. `docker load < rest-api-image.gz`
-  3. `docker run -d -p=8090:8090/tcp -v /var/run/redis/redis.sock:/var/run/redis/redis.sock --name rest-api --cap-add NET_ADMIN --privileged -t rest-api-image:latest`
+  3. `docker run -d -p=8090:8090/tcp -v /var/run/redis/redis.sock:/var/run/redis/redis.sock -v /var/run/redis/sonic-db:/var/run/redis/sonic-db:ro -v /run/redis-auth:/run/redis-auth:ro --name rest-api --cap-add NET_ADMIN --privileged -t rest-api-image:latest`
 
 ## Native SDK dependency
 
