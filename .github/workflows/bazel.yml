@@ -1,0 +1,33 @@
+name: Bazel REST API
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: REST API server (Trixie amd64)
+    runs-on: ubuntu-24.04
+    container: debian:trixie-20260918@sha256:9cc080028c43b27d2074d63a5f9caf7166d731494965616c1a6d2827a004585c
+    steps:
+      - name: Install runner tools
+        run: apt-get update && apt-get install -y --no-install-recommends binutils build-essential ca-certificates curl file git patch python3 tar unzip xz-utils zstd
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
+        with:
+          bazelisk-version: 1.29.0
+          repository-cache: true
+      - name: Build and test REST API payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          bazel build //:runtime //:runtime.debug_symbols //:runtime_packages.json
+          bazel test --nocache_test_results //:install_test //go-server-server/go:go_test
+          tar -tf "$(bazel cquery --output=files //:runtime)" | grep -F 'usr/sbin/go-server-server'

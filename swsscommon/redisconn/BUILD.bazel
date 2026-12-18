@@ -1,0 +1,46 @@
+"""Forwarding wrapper for sonic-swss-common's goext/redisconn Go library.
+
+The non-Bazel Makefile stages /usr/share/swss/go/redisconn/dial.go into
+swsscommon/redisconn so Go code can import "swsscommon/redisconn". In Bazel,
+@sonic_swss_common//goext/redisconn:redisconn is already a public go_library
+(under importpath "github.com/sonic-net/sonic-swss-common/goext/redisconn"), so
+we generate a tiny forwarding file under the local "swsscommon/redisconn"
+importpath without polluting the non-Bazel Go package directory.
+"""
+
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+package(default_visibility = ["//visibility:public"])
+
+genrule(
+    name = "bazel_dial_go",
+    outs = ["bazel_dial.go"],
+    cmd = """cat <<'EOF' > $@
+package redisconn
+
+import (
+\t"context"
+\t"net"
+\t"time"
+
+\tupstream "github.com/sonic-net/sonic-swss-common/goext/redisconn"
+)
+
+// DialUnixContext delegates to sonic-swss-common's Bazel goext/redisconn target.
+func DialUnixContext(ctx context.Context, path string, timeout time.Duration, authenticate bool) (net.Conn, error) {
+\treturn upstream.DialUnixContext(ctx, path, timeout, authenticate)
+}
+EOF""",
+)
+
+go_library(
+    name = "redisconn",
+    srcs = [
+        "doc.go",
+        ":bazel_dial_go",
+    ],
+    importpath = "swsscommon/redisconn",
+    deps = [
+        "@sonic_swss_common//goext/redisconn",
+    ],
+)
