@@ -15,12 +15,14 @@ go_library(
         "models.go",
         "netstatus.go",
         "persistent.go",
+        "redis_client.go",
         "routers.go",
         "util.go",
     ],
     importpath = "go-server-server/go",
     deps = [
         "//swsscommon",
+        "//swsscommon/redisconn",
         "@com_github_comail_colog//:colog",
         "@com_github_gorilla_mux//:mux",
         "@com_github_redis_go_redis_v9//:go-redis",
@@ -32,6 +34,7 @@ go_test(
     name = "go_test_bin",
     srcs = [
         "bazel_unit_test.go",
+        "redis_client_test.go",
     ],
     embed = [":go"],
     tags = ["manual"],
