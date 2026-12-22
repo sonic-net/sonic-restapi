@@ -1,0 +1,141 @@
+module(
+    name = "sonic-restapi",
+    version = "1.0.1",
+    bazel_compatibility = [
+        ">=8.5.1",
+        "<=8.5.1",
+    ],
+)
+
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "gazelle", version = "0.54.0.sonic.2", repo_name = "bazel_gazelle")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_cc", version = "0.2.20")
+bazel_dep(name = "rules_distroless", version = "0.9.4.sonic.27")
+bazel_dep(name = "rules_go", version = "0.65.0.sonic.3", repo_name = "io_bazel_rules_go")
+bazel_dep(name = "rules_python", version = "1.9.0.sonic.2")
+bazel_dep(name = "rules_rs", version = "0.1.0")
+bazel_dep(name = "tar.bzl", version = "0.10.5.sonic.2")
+bazel_dep(
+    name = "sonic-build-infra",
+    version = "0.0.46-be56281eb6c0a868f663ca0167e12c95d014e108",
+    repo_name = "sonic_build_infra",
+)
+bazel_dep(
+    name = "sonic-swss-common",
+    version = "0.0.9-3caa533cb5c66366cf63949204dcdb0b1edfcf96",
+    repo_name = "sonic_swss_common",
+)
+
+# Keep the owner's patched interfaces selected over older transitive requests.
+single_version_override(
+    module_name = "sonic-build-infra",
+    version = "0.0.46-be56281eb6c0a868f663ca0167e12c95d014e108",
+)
+
+single_version_override(
+    module_name = "rules_distroless",
+    version = "0.9.4.sonic.27",
+)
+
+single_version_override(
+    module_name = "tar.bzl",
+    version = "0.10.5.sonic.2",
+)
+
+single_version_override(
+    module_name = "rules_cc",
+    version = "0.2.20",
+)
+
+single_version_override(
+    module_name = "rules_go",
+    version = "0.65.0.sonic.3",
+    registry = "https://raw.githubusercontent.com/sonic-net/sonic-bazel-registry/main",
+)
+
+single_version_override(
+    module_name = "gazelle",
+    version = "0.54.0.sonic.2",
+    registry = "https://raw.githubusercontent.com/sonic-net/sonic-bazel-registry/main",
+)
+
+single_version_override(
+    module_name = "libnl3",
+    version = "3.7.0.sonic.11",
+)
+
+single_version_override(
+    module_name = "libyang",
+    version = "3.12.2.sonic.10",
+)
+
+single_version_override(
+    module_name = "libyang-python",
+    version = "3.1.0.sonic.7",
+)
+
+single_version_override(
+    module_name = "sonic-rust-deps",
+    version = "0.0.6-d48d0ed89b439339c42fd6ff4c86087bba399f89",
+)
+
+single_version_override(
+    module_name = "sonic-yang-models",
+    version = "1.0.1-dd732f9512a84966487951250adae8e3e5c9943e",
+)
+
+gcc = use_extension("@sonic_build_infra//toolchains/gcc:extensions.bzl", "gcc")
+use_repo(gcc, "gcc_toolchains")
+
+register_toolchains("@gcc_toolchains//:all")
+
+go_sdk = use_extension("@io_bazel_rules_go//go:extensions.bzl", "go_sdk")
+go_sdk.download(version = "1.26.7")
+
+go_deps = use_extension("@bazel_gazelle//:extensions.bzl", "go_deps")
+go_deps.from_file(go_mod = "//go-server-server:go.mod")
+use_repo(
+    go_deps,
+    "com_github_comail_colog",
+    "com_github_gorilla_mux",
+    "com_github_redis_go_redis_v9",
+    "com_github_satori_go_uuid",
+    "com_github_vharitonsky_iniflags",
+    "swsscommon",
+)
+
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(
+    is_default = True,
+    python_version = "3.13",
+)
+python.toolchain(python_version = "3.11")
+
+# sonic-swss-common owns its Rust libraries; its module extension still requires
+# the consuming root to register the shared Rust toolchain.
+rules_rust = use_extension("@rules_rs//rs:rules_rust.bzl", "rules_rust")
+use_repo(rules_rust, "rules_rust")
+
+rust = use_extension("@rules_rs//rs:rules_rust_reexported_extensions.bzl", "rust")
+rust.toolchain(
+    edition = "2021",
+    versions = ["1.95.0"],
+)
+use_repo(rust, "rust_toolchains")
+
+register_toolchains("@rust_toolchains//:all")
+
+bindgen = use_extension("@rules_rs//rs:rules_rust_bindgen.bzl", "rules_rust_bindgen")
+use_repo(bindgen, "rules_rust_bindgen")
+
+register_toolchains("@rules_rust_bindgen//:all")
+
+toolchains = use_extension("@tar.bzl//tar:extensions.bzl", "toolchains")
+use_repo(toolchains, "bsd_tar_toolchains")
+
+register_toolchains("@bsd_tar_toolchains//:all")
+
+apt = use_extension("@rules_distroless//apt:extensions.bzl", "apt")
+apt.import_lock(lock = "@sonic_build_infra//apt:apt.lock.json")
+use_repo(apt, "trixie")

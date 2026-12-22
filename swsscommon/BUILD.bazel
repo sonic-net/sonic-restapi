@@ -1,0 +1,24 @@
+"""Go cgo bindings for sonic-swss-common via libcswsscommon."""
+
+load("@io_bazel_rules_go//go:def.bzl", "go_library")
+
+package(default_visibility = ["//visibility:public"])
+
+go_library(
+    name = "swsscommon",
+    srcs = [
+        "dbconnector.go",
+        "producerstatetable.go",
+        "table.go",
+    ],
+    cdeps = [
+        "//libcswsscommon",
+        "@sonic_swss_common//goext:swsscommon_cgo_wrapper",
+    ],
+    cgo = True,
+    clinkopts = [
+        "-fuse-ld=bfd",
+        "-lstdc++",
+    ],
+    importpath = "swsscommon",
+)
