@@ -1,5 +1,7 @@
 import json
 import logging
+from pathlib import Path
+
 import requests
 
 # DB Names
@@ -11,7 +13,8 @@ VNET_NAME_PREF    = "Vnet"
 VLAN_NAME_PREF    = "Vlan"
 
 TEST_HOST = 'http://localhost:8090/'
-TEST_HOST_HTTPS = "https://localhost:8081/"
+TEST_HOST_HTTPS = "https://127.0.0.1:8081/"
+TEST_SERVER_CA = Path(__file__).resolve().parents[1] / "cert" / "server" / "selfsigned.crt"
 
 class RESTAPI_client:
 
@@ -58,7 +61,7 @@ class RESTAPI_client:
         logging.info("Request GET: %s" % url)
         logging.info("JSON Body: %s" % data)
         if client_cert:
-            r = requests.get(TEST_HOST_HTTPS + url, data=data, params=params, headers={'Content-Type': 'application/json'}, cert=client_cert, verify=False)
+            r = requests.get(TEST_HOST_HTTPS + url, data=data, params=params, headers={'Content-Type': 'application/json'}, cert=client_cert, verify=str(TEST_SERVER_CA))
         else:
             r = requests.get(TEST_HOST + url, data=data, params=params, headers={'Content-Type': 'application/json'})
         logging.info('Response Code: %s' % r.status_code)
